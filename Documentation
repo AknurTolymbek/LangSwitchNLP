@@ -1,0 +1,82 @@
+# LangSwitch documentation
+
+## 1. Task
+
+Input: a short chat message that may mix Kazakh, Russian and English, in Cyrillic or Latin letters.
+Output: a language tag for every word, and (separately) an intent label for the whole message.
+
+## 2. Data
+
+### 2.1 Sources
+
+| Source | Content |
+|---|---|
+| kazruscsw_train / kazruscsw_test | original code-switching corpus with token tags |
+| sheet_1, sheet_2, annotation_cleaned | manually annotated support-chat messages |
+| heldout_random_test | random chat sample, used only for testing |
+| synthetic_candidate (v1, v2) | synthetic mixed_ru-kz words |
+
+Chat messages come from Google Play reviews of Kazakhstani apps, collected with google_play_scraper (Kazakh and Russian reviews separately, duplicates removed by reviewId).
+
+### 2.2 Cleaning
+
+- Tokens inside a message are ordered by numeric token_index.
+- Rows with empty tokens are removed.
+- Classes skz and mixed_kz-ru are not used (too rare). The 7 remaining classes are kz, ru, mixed_ru-kz, ambig, other, univ, en.
+- 29 Kazakh words written in Latin letters and tagged en were relabelled to kz.
+
+### 2.3 Splits
+
+- Test: the corpus test split (642 sentences) and the held-out chat sample (400 messages).
+- Validation: 15% of the corpus training sentences and 15% of the real chat messages (split by unique text).
+- Train: the rest, plus synthetic and transliterated sentences.
+- Chat messages with the same text as a test message are removed from training. Messages are never split between sets.
+
+### 2.4 Synthetic data
+
+Synthetic mixed_ru-kz words are inserted at a random position into real sentences (not used as one-word sentences). At most 1500 words are used. An ablation trains the same model without them.
+
+## 3. Method
+
+### 3.1 Token classification
+
+- Words are split into subwords. Only the first subword of a word has a label, the others are ignored in the loss.
+- Long messages are cut into chunks that fit the input length (128).
+- Loss: cross-entropy with class weights (power 0.5 to 0.8) because classes are unbalanced.
+- Training loop: AdamW, linear warmup, gradient clipping 1.0, mixed precision, early stopping on validation macro F1, best weights kept in memory.
+- Improved baseline: the encoder is frozen in epoch 1 (only the classification layer trains), then everything is unfrozen.
+
+### 3.2 Latin-script handling
+
+- Training sentences are copied with Cyrillic words transliterated to Latin (three spelling styles).
+- Rules: known English words are tagged en, and Latin words that look Kazakh (letter q, typical suffixes) are tagged kz instead of en.
+
+### 3.3 Ensemble
+
+Three mBERT models (seeds 42, 7, 2024) vote per word. Before and after voting, domain heuristics (words such as "тариф", "мб", "internet") and the Latin rules are applied.
+
+### 3.4 Intent classification (version 2)
+
+Sentence-level mBERT classifier, 11 intents. Weighted loss, label smoothing 0.05, learning-rate search, 5 models with seeds, probabilities averaged. Switched off in version 3 (RUN_INTENTS = False).
+
+## 4. Evaluation
+
+Metrics: accuracy, macro F1 (over classes present in the test set), per-class precision, recall and F1.
+
+Main numbers are in README.md. Important points:
+
+- univ is easy, so accuracy looks high. Macro F1 is the main number.
+- Classes that do not occur in a test set are left out of the macro average (en is absent from the corpus test, other is absent from the chat test).
+- The chat test is harder than the corpus test: kz recall is about 47% and ambig recall about 12%.
+
+## 5. Limitations
+
+- mixed_ru-kz has very few test examples (15 and 31), so its scores are unreliable.
+- Synthetic data is not reviewed by a linguist and did not clearly help.
+- Some chat messages are in other languages (for example Uzbek or Romanian) and are tagged en or other, which is label noise.
+- ambig is subjective, which limits the achievable score.
+- The Latin-script check set is small (61 tokens, written by hand).
+
+## 6. Reproducing
+
+See "How to run" in README.md. The Kaggle notebook contains all code and the saved outputs of every cell.
