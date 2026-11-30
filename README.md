@@ -70,13 +70,7 @@ Macro F1 on held-out chats: about 60% for the expert (classes that occur in the 
 
 Per class, held-out chats, expert ensemble: en F1 0.92, ru 0.91, univ 0.99, kz 0.56, ambig 0.16, mixed_ru-kz 0.06.
 
-![F1 per class](figures/per_class_f1.png)
-
-![Training curves](figures/training_curves_experts.png)
-
 Intent classification (version 2, 11 intents, 443 test messages): ensemble of 5 models, accuracy 72.46%, macro F1 70.36%.
-
-![Intent results](figures/intent_results.png)
 
 Notes:
 
