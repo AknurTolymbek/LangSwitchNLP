@@ -7,7 +7,7 @@ University project for the course "Intro to NLP" (KBTU). No large generative lan
 ## Links
 
 - GitHub repository: https://github.com/AknurTolymbek/LangSwitchNLP
-- Kaggle notebook (full code, training logs and results): KAGGLE_NOTEBOOK_LINK
+- Kaggle notebook (full code, training logs and results): https://www.kaggle.com/code/aknurtolymbek/langswitch-version-3
 - Kaggle dataset: https://www.kaggle.com/datasets/aknurtolymbek/nlp-project
 - Hugging Face (trained models and the deployed demo): https://huggingface.co/AknURRR
 
